@@ -50,7 +50,7 @@ The order quantity is far less sensitive: ordering 1.5 times the EOQ costs only 
 pip install -r requirements.txt
 python example.py
 python -m stockpolicy examples/shelf.csv --check      # the whole shelf, with 1000 simulated years per item
-pytest                                                # 134 tests, ~15 s
+pytest                                                # 140 tests, ~15 s
 python docs/make_figures.py                           # regenerate the figure
 ```
 

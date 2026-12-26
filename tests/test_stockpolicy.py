@@ -215,3 +215,18 @@ def test_command_line(capsys):
     assert main([str(ROOT / "examples" / "shelf.csv")]) == 0
     assert "steel sheet 3 mm" in capsys.readouterr().out
     assert main(["nothing.csv"]) == 2
+
+
+@pytest.mark.parametrize("bad", ["nan", "inf", "-inf", "1e308", "9" * 30])
+def test_a_number_that_cannot_be_real_is_refused(tmp_path, bad):
+    good = ["bolt", "1.5", "1", "0.4", "12", "3"]
+    for i in range(1, 6):
+        row = [*good[:i], bad, *good[i + 1:]]
+        (tmp_path / "x.csv").write_text("name,demand,sd,price,order_cost,lead\n" + ",".join(row) + "\n")
+        with pytest.raises(ValueError, match="usable number"):
+            read_csv(str(tmp_path / "x.csv"))
+
+
+def test_a_price_of_almost_nothing_is_refused():
+    with pytest.raises(ValueError, match="too small"):
+        plan(Item("bolt", 1.5, 1, 1e-320, 12, 3))

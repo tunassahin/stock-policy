@@ -8,6 +8,9 @@ from dataclasses import dataclass
 from .formulas import DAYS, cycle_cost, eoq, fill_rate, lead_time_demand, reorder_point
 
 
+MAX_VALUE = 1e9                      # units, days or money; a larger number in the file is a slip
+
+
 @dataclass(frozen=True)
 class Item:
     name: str
@@ -41,7 +44,10 @@ class Plan:
 def plan(item: Item, daily_check: bool = True) -> Plan:
     h = item.holding_rate * item.price
     yearly = item.demand * DAYS
-    q = max(1, round(eoq(yearly, item.order_cost, h)))
+    best = eoq(yearly, item.order_cost, h)
+    if not best <= MAX_VALUE:
+        raise ValueError(f"{item.name}: the price or the holding cost is too small to work out an order quantity")
+    q = max(1, round(best))
     m, sd = lead_time_demand(item.demand, item.sd, item.lead, item.lead_sd, daily_check)
     s = max(0, -int(-reorder_point(q, m, sd, fill=item.fill) // 1))                  # rounded up
     safety = s - m
@@ -85,6 +91,8 @@ def read_csv(path: str) -> list[Item]:
                     values[k] = float(text.replace(",", ".") if semicolon else text)
                 except ValueError:
                     raise ValueError(f"{path}, line {reader.line_num}: {k} is {text!r}, not a number") from None
+                if not abs(values[k]) <= MAX_VALUE:                # also true for nan
+                    raise ValueError(f"{path}, line {reader.line_num}: {k} is {text!r}, not a usable number")
         try:
             values["lead"] = round(values["lead"])
             items.append(Item(row["name"].strip(), **values))
